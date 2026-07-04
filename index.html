@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Satış Destek Puanlama</title>
+<style>
+  :root{
+    --bg:#f4f6f9;
+    --card:#ffffff;
+    --border:#e2e6ec;
+    --text:#1f2733;
+    --muted:#6b7480;
+    --primary:#2f6fed;
+    --primary-dark:#1e4fc4;
+    --gold:#fff4d6;
+    --gold-border:#e8c565;
+    --silver:#eef1f5;
+    --silver-border:#c3cad4;
+    --bronze:#fbe9dd;
+    --bronze-border:#dba97a;
+    --danger:#e0453c;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg) url("bg-butterfly.png") no-repeat fixed center center;
+    background-size:90vmin auto;
+    color:var(--text);
+    padding:32px 16px 64px;
+  }
+  .wrap{max-width:1000px;margin:0 auto;}
+  .card{
+    background:rgba(255,255,255,0.88);
+    backdrop-filter:blur(3px);
+    -webkit-backdrop-filter:blur(3px);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:20px;
+    box-shadow:0 1px 3px rgba(20,30,50,0.05);
+    margin-bottom:20px;
+  }
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;}
+  button{
+    font-size:0.88rem;
+    padding:9px 16px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:#fff;
+    color:var(--text);
+    cursor:pointer;
+    transition:background .15s, border-color .15s, opacity .15s;
+  }
+  button:hover{background:#f1f4f8;}
+  button:disabled{opacity:.55;cursor:not-allowed;}
+  button.primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+  button.primary:hover{background:var(--primary-dark);}
+  .status{font-size:0.85rem;color:var(--muted);margin-left:2px;}
+  .status.busy{color:var(--primary);font-weight:600;}
+  .table-scroll{overflow-x:auto;border-radius:10px;border:1px solid var(--border);}
+  table{width:100%;border-collapse:collapse;min-width:680px;}
+  thead th{
+    text-align:left;
+    font-size:0.78rem;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--muted);
+    background:rgba(248,249,251,0.75);
+    padding:10px 12px;
+    border-bottom:1px solid var(--border);
+    white-space:nowrap;
+  }
+  tbody td{
+    padding:6px 10px;
+    border-bottom:1px solid var(--border);
+    vertical-align:middle;
+  }
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr.rank-1{background:var(--gold);}
+  tbody tr.rank-2{background:var(--silver);}
+  tbody tr.rank-3{background:var(--bronze);}
+  tbody tr[data-row-id]{will-change:transform;}
+  .badge.busy{background:#e4e9f2;color:var(--muted);}
+  input[type=number]{
+    width:90px;
+    text-align:right;
+    padding:7px 8px;
+    border:1px solid transparent;
+    border-radius:6px;
+    font-size:0.92rem;
+    background:transparent;
+    color:var(--text);
+  }
+  input[type=number]:hover{border-color:var(--border);}
+  input[type=number]:focus{
+    outline:none;border-color:var(--primary);background:#fff;
+    box-shadow:0 0 0 3px rgba(47,111,237,0.12);
+  }
+  input:disabled{opacity:.6;}
+  .col-no{width:70px;font-size:0.95rem;font-weight:600;text-align:center;}
+  .col-puan{font-weight:600;text-align:right;white-space:nowrap;}
+  .col-sira{width:56px;text-align:center;}
+  .badge{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:24px;height:24px;padding:0 6px;
+    border-radius:6px;font-size:0.82rem;font-weight:700;
+    background:#eef1f5;color:#3a4350;
+  }
+  .rank-1 .badge{background:var(--gold-border);color:#5c4a06;}
+  .rank-2 .badge{background:var(--silver-border);color:#3a4350;}
+  .rank-3 .badge{background:var(--bronze-border);color:#6b3a0f;}
+  .col-del{width:32px;text-align:center;}
+  .del-btn{
+    border:none;background:transparent;color:var(--muted);
+    font-size:1rem;cursor:pointer;padding:2px 6px;border-radius:6px;
+  }
+  .del-btn:hover{background:#fbe9e8;color:var(--danger);}
+  .name-cell{position:relative;}
+  tr.rank-1 td.name-cell{padding-top:24px;}
+  .crown{
+    position:absolute;
+    top:4px;
+    left:10px;
+    font-size:1.05rem;
+    transform:rotate(-20deg);
+    pointer-events:none;
+    line-height:1;
+  }
+  tr.add-row td{padding:10px;text-align:center;border-bottom:none;}
+  tr.add-row button{width:100%;border-style:dashed;color:var(--muted);}
+  tr.add-row button:hover{color:var(--primary);border-color:var(--primary);background:#f5f8ff;}
+  .note{color:var(--muted);font-size:0.82rem;margin-top:14px;line-height:1.6;}
+  .note code{background:#f1f4f8;padding:1px 5px;border-radius:4px;}
+  footer{text-align:center;color:var(--muted);font-size:0.8rem;margin-top:28px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="toolbar">
+      <button class="primary" id="calcBtn">Hesapla</button>
+      <span class="status" id="status"></span>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-no">Kişi No</th>
+            <th>Sipariş Sayısı</th>
+            <th>Şikayet Sayısı</th>
+            <th class="col-puan">Puan</th>
+            <th class="col-sira">Sıra</th>
+            <th class="col-del"></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>Safranbolu · statik sayfa, veri sunucuya gönderilmez</footer>
+</div>
+
+<script>
+const STORAGE_KEY = "satis-destek-puanlama-v2";
+const DEFAULT_ROWS = 12;
+const SHUFFLE_MS = 5000;
+const TICK_MS = 280;
+
+let nextId = 0;
+function makeRow(siparis, sikayet){
+  return {id: nextId++, siparis: siparis ?? "", sikayet: sikayet ?? ""};
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.rows) && parsed.rows.length){
+        nextId = Math.max(...parsed.rows.map(r => r.id)) + 1;
+        return {
+          rows: parsed.rows,
+          order: Array.isArray(parsed.order) ? parsed.order : parsed.rows.map(r => r.id)
+        };
+      }
+    }
+  }catch(e){}
+  const rows = Array.from({length: DEFAULT_ROWS}, () => makeRow());
+  return {rows, order: rows.map(r => r.id)};
+}
+
+let {rows, order} = loadState();
+let animating = false;
+let shuffleTimer = null;
+let shuffleDeadline = 0;
+
+const tbody = document.getElementById("tbody");
+const statusEl = document.getElementById("status");
+const calcBtn = document.getElementById("calcBtn");
+
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({rows, order}));
+}
+
+function rowById(id){
+  return rows.find(r => r.id === id);
+}
+
+function computeScores(){
+  const siparisVals = rows.map(r => Number(r.siparis) || 0);
+  const sikayetVals = rows.map(r => Number(r.sikayet) || 0);
+
+  const maxSiparis = Math.max(0, ...siparisVals);
+  const rawMaxSikayet = Math.max(0, ...sikayetVals);
+  const M = Math.max(rawMaxSikayet, 10);
+
+  const puanById = {};
+  rows.forEach((r, i) => {
+    const hasAnyInput = r.siparis !== "" || r.sikayet !== "";
+    if(!hasAnyInput){ puanById[r.id] = null; return; }
+    const siparisPuan = maxSiparis > 0 ? (siparisVals[i] / maxSiparis) * 60 : 0;
+    const sikayetPuan = ((M - sikayetVals[i]) / M) * 40;
+    puanById[r.id] = siparisPuan + sikayetPuan;
+  });
+
+  const ranked = Object.entries(puanById)
+    .filter(([, p]) => p !== null)
+    .map(([id, p]) => ({id: Number(id), p}))
+    .sort((a, b) => b.p - a.p);
+
+  const rankById = {};
+  let lastPuan = null, lastRank = 0;
+  ranked.forEach((entry, pos) => {
+    if(lastPuan === null || entry.p < lastPuan - 1e-9){
+      lastRank = pos + 1;
+      lastPuan = entry.p;
+    }
+    rankById[entry.id] = lastRank;
+  });
+
+  return {puanById, rankById};
+}
+
+function finalSortedOrder(){
+  const {puanById} = computeScores();
+  return [...order].sort((a, b) => {
+    const pa = puanById[a], pb = puanById[b];
+    if(pa === null && pb === null) return 0;
+    if(pa === null) return 1;
+    if(pb === null) return -1;
+    return pb - pa;
+  });
+}
+
+function render(displayOrder, opts = {}){
+  const hideValues = !!opts.hideValues;
+  const {puanById, rankById} = computeScores();
+  const useOrder = displayOrder || order;
+
+  const oldRects = {};
+  tbody.querySelectorAll("tr[data-row-id]").forEach(tr => {
+    oldRects[tr.dataset.rowId] = tr.getBoundingClientRect();
+  });
+
+  tbody.innerHTML = "";
+  useOrder.forEach((id, pos) => {
+    const row = rowById(id);
+    if(!row) return;
+    const tr = document.createElement("tr");
+    tr.dataset.rowId = id;
+    const rank = rankById[id];
+    if(!hideValues){
+      if(rank === 1) tr.classList.add("rank-1");
+      else if(rank === 2) tr.classList.add("rank-2");
+      else if(rank === 3) tr.classList.add("rank-3");
+    }
+
+    const puan = puanById[id];
+    const puanText = hideValues ? (puan === null ? "" : "···") : (puan === null ? "" : puan.toFixed(2));
+    const sıraHtml = hideValues
+      ? (rank ? `<span class="badge busy">?</span>` : "")
+      : (rank ? `<span class="badge">${rank}</span>` : "");
+    const kisiNo = rows.findIndex(r => r.id === id) + 1;
+
+    tr.innerHTML = `
+      <td class="col-no name-cell">${!hideValues && rank === 1 ? '<span class="crown">👑</span>' : ""}${kisiNo}</td>
+      <td><input type="number" min="0" data-field="siparis" data-id="${id}" value="${row.siparis}" ${animating ? "disabled" : ""}></td>
+      <td><input type="number" min="0" data-field="sikayet" data-id="${id}" value="${row.sikayet}" ${animating ? "disabled" : ""}></td>
+      <td class="col-puan">${puanText}</td>
+      <td class="col-sira">${sıraHtml}</td>
+      <td class="col-del">${animating ? "" : `<button class="del-btn" data-del="${id}" title="Satırı sil">✕</button>`}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const addTr = document.createElement("tr");
+  addTr.className = "add-row";
+  addTr.innerHTML = `<td colspan="6"><button id="addRow" ${animating ? "disabled" : ""}>+ Yeni Kişi Ekle</button></td>`;
+  tbody.appendChild(addTr);
+
+  const addBtn = document.getElementById("addRow");
+  if(addBtn) addBtn.addEventListener("click", () => {
+    const row = makeRow();
+    rows.push(row);
+    order.push(row.id);
+    save();
+    render();
+  });
+
+  tbody.querySelectorAll("tr[data-row-id]").forEach(tr => {
+    const id = tr.dataset.rowId;
+    const oldRect = oldRects[id];
+    if(!oldRect) return;
+    const newRect = tr.getBoundingClientRect();
+    const deltaY = oldRect.top - newRect.top;
+    if(deltaY){
+      tr.style.transition = "none";
+      tr.style.transform = `translateY(${deltaY}px)`;
+      requestAnimationFrame(() => {
+        tr.style.transition = "transform 240ms ease";
+        tr.style.transform = "";
+      });
+    }
+  });
+}
+
+tbody.addEventListener("input", (e) => {
+  const field = e.target.dataset.field;
+  const id = e.target.dataset.id;
+  if(field === undefined || id === undefined) return;
+  const row = rowById(Number(id));
+  if(!row) return;
+  row[field] = e.target.value;
+  save();
+
+  render(order);
+  const selector = `input[data-field="${field}"][data-id="${id}"]`;
+  const el = tbody.querySelector(selector);
+  if(el) el.focus();
+});
+
+tbody.addEventListener("click", (e) => {
+  const delId = e.target.dataset.del;
+  if(delId === undefined) return;
+  const idNum = Number(delId);
+  rows = rows.filter(r => r.id !== idNum);
+  order = order.filter(id => id !== idNum);
+  save();
+  render();
+});
+
+function shuffleArray(arr){
+  const a = [...arr];
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+calcBtn.addEventListener("click", () => {
+  if(animating) return;
+  const eligible = order.filter(id => {
+    const r = rowById(id);
+    return r && (r.ad || r.siparis !== "" || r.sikayet !== "");
+  });
+  if(eligible.length < 2){
+    render();
+    return;
+  }
+
+  animating = true;
+  calcBtn.disabled = true;
+  calcBtn.textContent = "Karıştırılıyor...";
+  statusEl.textContent = "Sıralama açılıyor...";
+  statusEl.classList.add("busy");
+
+  shuffleDeadline = Date.now() + SHUFFLE_MS;
+
+  function tick(){
+    if(Date.now() >= shuffleDeadline){
+      clearInterval(shuffleTimer);
+      order = finalSortedOrder();
+      save();
+      animating = false;
+      calcBtn.disabled = false;
+      calcBtn.textContent = "Hesapla";
+      statusEl.textContent = "Sıralama hazır.";
+      statusEl.classList.remove("busy");
+      render(order);
+      return;
+    }
+    render(shuffleArray(order), {hideValues: true});
+  }
+
+  shuffleTimer = setInterval(tick, TICK_MS);
+  tick();
+});
+
+render();
+</script>
+</body>
+</html>
